@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stock-consumer
+  namespace: kafka-challenge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stock-consumer
+  template:
+    metadata:
+      labels:
+        app: stock-consumer
+    spec:
+      containers:
+        - name: consumer
+          image: stock-consumer:local
+          args:
+            - --broker=my-cluster-kafka-bootstrap:9092
+            - --topics=STK_ONE,STK_TWO
+            - --group=stock-consumers
+            - --metrics-addr=:8081
+          ports:
+            - containerPort: 8081
+              name: http-metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stock-consumer
+  namespace: kafka-challenge
+  labels:
+    app: stock-consumer
+spec:
+  selector:
+    app: stock-consumer
+  ports:
+    - name: http-metrics
+      port: 8081
+      targetPort: 8081
+      protocol: TCP
+

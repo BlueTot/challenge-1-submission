@@ -1,0 +1,48 @@
+# ------------ 1) BUILD STAGE ------------
+FROM golang:1.22-bullseye AS build
+
+# Let Go download the correct toolchain version from go.mod (>= 1.25.4)
+ENV GOTOOLCHAIN=auto
+
+# Build-time dependencies for confluent-kafka-go
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      librdkafka-dev \
+      ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy go module files first for better caching
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy the rest of the source
+COPY . .
+
+# Build the consumer binary from ./consumer/main.go
+# Adjust GOARCH if you need a different architecture
+RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
+    go build -o /app/bin/consumer ./consumer
+
+
+# ------------ 2) RUNTIME STAGE ------------
+FROM debian:bullseye-slim
+
+# Runtime dependencies for librdkafka
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      librdkafka1 \
+      ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy the compiled consumer binary
+COPY --from=build /app/bin/consumer /app/consumer
+
+# Expose the metrics port (you’re using 8081)
+EXPOSE 8081
+
+ENTRYPOINT ["/app/consumer"]
+

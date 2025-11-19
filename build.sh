@@ -4,3 +4,5 @@ protoc \
   models/stockfeed.proto
 
 go build -trimpath -ldflags="-s -w" -o bin/appname .
+
+go build -o bin/consumer ./consumer

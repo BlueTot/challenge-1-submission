@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stock-producer-two
+  namespace: kafka-challenge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stock-producer-two
+  template:
+    metadata:
+      labels:
+        app: stock-producer-two
+    spec:
+      containers:
+        - name: producer
+          image: stock-producer:local
+          args:
+            - --ticker=STK_TWO
+            - --rate=10
+            - --broker=my-cluster-kafka-bootstrap:9092
+            - --format=protobuf
+

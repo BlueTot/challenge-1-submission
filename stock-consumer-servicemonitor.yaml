@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: stock-consumer-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring-stack
+spec:
+  selector:
+    matchLabels:
+      app: stock-consumer
+  namespaceSelector:
+    matchNames:
+      - kafka-challenge
+  endpoints:
+    - port: http-metrics
+      interval: 10s
+
